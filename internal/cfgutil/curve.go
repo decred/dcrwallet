@@ -26,7 +26,7 @@ const (
 	Ed25519
 
 	// PreferredCurve is the curve that should be used as the application default.
-	PreferredCurve = Ed25519
+	PreferredCurve = CurveP521
 )
 
 // CurveFlag describes a curve and implements the flags.Marshaler and
