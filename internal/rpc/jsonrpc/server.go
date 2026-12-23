@@ -166,6 +166,7 @@ func NewServer(ctx context.Context, opts *Options, activeNet *chaincfg.Params, w
 					r.RemoteAddr, err)
 				return
 			}
+			conn.SetReadLimit(maxRequestSize)
 			ctx := withRemoteAddr(r.Context(), r.RemoteAddr)
 			ctx, cancel := context.WithCancel(ctx)
 			wsc := newWebsocketClient(conn, cancel, authenticated)
@@ -526,8 +527,9 @@ func (s *Server) websocketClientRPC(ctx context.Context, wsc *websocketClient) {
 	<-wsc.quit
 }
 
-// maxRequestSize specifies the maximum number of bytes in the request body
-// that may be read from a client.  This is currently limited to 4MB.
+// maxRequestSize specifies the maximum number of bytes in an HTTP POST request
+// body or websocket message that may be read from a client.  This is currently
+// limited to 4MB.
 const maxRequestSize = 1024 * 1024 * 4
 
 // postClientRPC processes and replies to a JSON-RPC client request.
