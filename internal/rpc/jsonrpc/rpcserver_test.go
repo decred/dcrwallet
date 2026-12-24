@@ -7,6 +7,7 @@ package jsonrpc
 
 import (
 	"bytes"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -118,6 +119,13 @@ func TestWebsocketReadLimit(t *testing.T) {
 			if !websocket.IsCloseError(err, websocket.CloseMessageTooBig) {
 				t.Fatalf("got error %v, want close code %d", err,
 					websocket.CloseMessageTooBig)
+			}
+
+			// The server must also close the underlying connection.
+			_, err = conn.NetConn().Read(make([]byte, 1))
+			var netErr net.Error
+			if err == nil || errors.As(err, &netErr) && netErr.Timeout() {
+				t.Fatalf("connection was not closed by the server: %v", err)
 			}
 		})
 	}

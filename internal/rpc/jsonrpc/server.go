@@ -166,6 +166,7 @@ func NewServer(ctx context.Context, opts *Options, activeNet *chaincfg.Params, w
 					r.RemoteAddr, err)
 				return
 			}
+			defer conn.Close()
 			conn.SetReadLimit(maxRequestSize)
 			ctx := withRemoteAddr(r.Context(), r.RemoteAddr)
 			ctx, cancel := context.WithCancel(ctx)
@@ -343,6 +344,16 @@ func (s *Server) websocketClientRead(ctx context.Context, wsc *websocketClient) 
 			if !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 				log.Warnf("Websocket receive failed from client %s: %v",
 					remoteAddr(ctx), err)
+			}
+			if errors.Is(err, websocket.ErrReadLimit) {
+				// Closing a connection with unread data resets it, and
+				// the client may never see the close message.  Discard
+				// the rest of the message for a limited time first.
+				const deadline = 2 * time.Second
+				err := wsc.conn.SetReadDeadline(time.Now().Add(deadline))
+				if err == nil {
+					_, _ = io.Copy(io.Discard, wsc.conn.NetConn())
+				}
 			}
 			close(wsc.allRequests)
 			wsc.cancel()
